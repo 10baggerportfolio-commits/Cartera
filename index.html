@@ -167,7 +167,8 @@ tbody tr:hover td{background:var(--bg3)}
     <div class="tab" onclick="showTab('aw')">Agente watchlist</div>
     <div class="tab tab-pronto" onclick="showTab('ht')">Historial de tesis</div>
     <div class="tab" onclick="showTab('inv')">Investigación</div>
-    <div class="tab" onclick="showTab('dev')">Próximos resultados</div>
+    <!-- Oculta hasta la próxima temporada de resultados (22-dic-2026). Para recuperarla, quitar style="display:none". -->
+    <div class="tab" style="display:none" onclick="showTab('dev')">Próximos resultados</div>
     <div class="tab" onclick="showTab('qh')">Quality Hold</div>
     <div class="tab" onclick="showTab('buscar')">Buscar por valor</div>
   </div>
