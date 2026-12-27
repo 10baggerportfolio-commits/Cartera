@@ -2026,6 +2026,11 @@ let rssCache = null; // url → {titulo, fecha, resumen}
 let buscarVista = 'grid'; // 'grid' | 'list'
 let buscarTickerActivo = null;
 
+// Logos guardados en img/ y valores que se muestran por su nombre en lugar del ticker
+const LOGOS_BUSCAR = ["8371", "C79", "DELIA", "DIG", "DNP", "ELIX", "EVO", "GRG", "HUME", "KARNEL", "PNG", "PRL", "RMS", "ROKO", "SOFI", "SPCX", "TALK", "TEA", "TTT", "VHI", "VYT"];
+const NOMBRES_BUSCAR = {'8371': 'Taste Gourmet'};
+function nombreBuscar(t) { const c = t.split(':').pop(); return NOMBRES_BUSCAR[c] || c; }
+
 function buildBuscarHTML() {
   // Build ticker counts
   const tc = {};
@@ -2060,11 +2065,11 @@ function buildBuscarHTML() {
         style="background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--rs);padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:border-color .15s"
         onmouseover="this.style.borderColor='var(--blue)'" onmouseout="this.style.borderColor='var(--border)'">
         <div style="width:48px;height:48px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0">
-          <img src="${["C79", "DELIA", "DIG", "DNP", "ELIX", "EVO", "GRG", "HUME", "KARNEL", "PNG", "PRL", "RMS", "ROKO", "SOFI", "TALK", "TEA", "TTT", "VHI", "VYT"].includes(cleanTicker) ? logoLocal : logoParqet}" alt="${cleanTicker}"
+          <img src="${LOGOS_BUSCAR.includes(cleanTicker) ? logoLocal : logoParqet}" alt="${cleanTicker}"
             style="width:48px;height:48px;object-fit:contain;border-radius:50%"
-            onerror="this.src='${["C79", "DELIA", "DIG", "DNP", "ELIX", "EVO", "GRG", "HUME", "KARNEL", "PNG", "PRL", "RMS", "ROKO", "SOFI", "TALK", "TEA", "TTT", "VHI", "VYT"].includes(cleanTicker) ? logoParqet : logoLocal}';this.onerror=function(){this.outerHTML='<span style=\'font-size:11px;font-weight:800;color:var(--text2)\'>${cleanTicker}</span>'}">
+            onerror="this.src='${LOGOS_BUSCAR.includes(cleanTicker) ? logoParqet : logoLocal}';this.onerror=function(){this.outerHTML='<span style=\'font-size:11px;font-weight:800;color:var(--text2)\'>${cleanTicker}</span>'}">
         </div>
-        <div style="font-size:11px;font-weight:700;text-align:center">${cleanTicker}</div>
+        <div style="font-size:11px;font-weight:700;text-align:center">${nombreBuscar(t)}</div>
         <div style="font-size:10px;color:var(--text3)">${n} pub${n!==1?'s':''}</div>
       </div>`;
     }).join('');
@@ -2106,7 +2111,7 @@ function renderBuscarLista() {
     ← Todos los valores
   </button>`;
 
-  const titulo = `<div style="font-size:12px;color:var(--text3);margin-bottom:12px">${sorted.length} publicación${sorted.length!==1?'es':''} sobre <strong>${q}</strong></div>`;
+  const titulo = `<div style="font-size:12px;color:var(--text3);margin-bottom:12px">${sorted.length} publicación${sorted.length!==1?'es':''} sobre <strong>${nombreBuscar(q)}</strong></div>`;
 
   const items = sorted.map(p => {
     const rss = rssCache[p.url] || {};
