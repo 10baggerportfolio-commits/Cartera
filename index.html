@@ -381,6 +381,8 @@ let curPeriod = 'ytd';
 // Convierte cualquier formato numérico a float
 // "70000" → 70000, "70.000" → 70000, "1.670,00" → 1670, "9,2%" → 9.2
 const CAGR_PENDIENTE = true;
+// Botones de modelo retirados hasta tener los modelos nuevos de 2027 (2-ene-2027). Para recuperarlos, poner false.
+const MODELOS_PENDIENTES = true;
 function CAGR_PEND_HTML() { return '<span style="font-size:11px;font-weight:500;color:var(--text2);display:inline-block;max-width:96px;line-height:1.25;white-space:normal">' + (LANG === 'en' ? 'Pending new year' : 'Pendiente de nuevo año') + '</span>'; }
 function toNum(v) {
   if (v === null || v === undefined) return null;
@@ -503,9 +505,9 @@ function parsePosiciones(rows) {
       pesoFmt:   typeof r[7]==='number' ? (r[7]*100).toFixed(1)+'%' : fmt(r[7]),
       riesgo:    r[9] ? String(r[9]).trim() : '—',
       urlTesis:  r[10] && String(r[10]).startsWith('http') ? String(r[10]).trim() : '',
-      urlModelo: r[11] && String(r[11]).startsWith('http') ? String(r[11]).trim() : '',
+      urlModelo: !MODELOS_PENDIENTES && r[11] && String(r[11]).startsWith('http') ? String(r[11]).trim() : '',
       tieneTesis:  r[10] && String(r[10]).trim() === 'Disponible',
-      tieneModelo: r[11] && String(r[11]).trim() === 'Disponible',
+      tieneModelo: !MODELOS_PENDIENTES && r[11] && String(r[11]).trim() === 'Disponible',
       po:        poNum ? fmt(r[12]) : '—',
       cagr3y,
       geo:       r[13] ? String(r[13]).trim() : '',
@@ -623,7 +625,7 @@ async function loadAll() {
 
     D.pos10b = parsePosiciones(r10b);
     D.posQH  = parsePosiciones(rQH).sort((a, b) => (b.peso||0) - (a.peso||0)); // QH sin slice, API omite cabeceras
-    // CAGR 3a retirado hasta fijar los P.O. del nuevo año (8-dic-2026). Para recuperarlo, poner CAGR_PENDIENTE = false.
+    // CAGR 3a y columna del P.O. a 3 años (10Bagger y Quality Hold) retirados hasta fijar los P.O. del nuevo año (8-dic-2026). Para recuperarlo, poner CAGR_PENDIENTE = false.
     if (CAGR_PENDIENTE) [D.pos10b, D.posQH].forEach(l => (l||[]).forEach(p => { if (p.ticker === 'LIQUIDEZ') return; p.cagr3y = null; p.cagrPend = true; }));
     D.est    = parsePosiciones(rEst);
     D.rend   = parseRend(rRend);
@@ -1543,7 +1545,7 @@ function sortCartera(field) {
       '<td class="col-hide-mobile" style="color:var(--text2)">'+(p.geo||'—')+'</td>' +
       '<td class="col-hide-mobile">'+p.moneda+'</td>' +
       '<td class="col-hide-mobile">'+p.precio+'</td>' +
-      '<td class="col-hide-mobile" style="font-weight:500">'+p.po+'</td>' +
+      (CAGR_PENDIENTE ? '' : '<td class="col-hide-mobile" style="font-weight:500">'+p.po+'</td>') +
       '<td class="'+cagrCls+'" style="font-weight:600">'+cagrFmt+'</td>' +
       '<td style="font-weight:600">'+p.pesoFmt+'</td>' +
       '<td class="col-hide-mobile" style="color:var(--text2);font-size:11px">'+antFmt+'</td>' +
@@ -1605,7 +1607,7 @@ function buildCarteraHTML(pos, nombre, id) {
       <td ${VIDEO ? '' : tooltip} style="${p.resumen ? 'cursor:help' : ''}"><span class="vb">${p.empresa}<span class="tsub"><a href="${gf}" target="_blank" style="color:var(--blue);text-decoration:none">${p.ticker}</a></span></span></td>
       <td class="col-hide-mobile" style="color:var(--text2)">${p.geo || '—'}</td>
       <td class="col-hide-mobile">${p.moneda}</td><td class="col-hide-mobile">${p.precio}</td>
-      <td class="col-hide-mobile" style="font-weight:500">${p.po}</td>
+      ${CAGR_PENDIENTE ? '' : `<td class="col-hide-mobile" style="font-weight:500">${p.po}</td>`}
       <td class="${cagrCls}" style="font-weight:600">${cagrFmt}</td>
       <td style="font-weight:600">${p.pesoFmt}</td>
       <td class="col-hide-mobile" style="color:var(--text2);font-size:11px">${antFmt}</td>
@@ -1736,7 +1738,7 @@ function buildCarteraHTML(pos, nombre, id) {
   <div class="ox"><table>
     <thead><tr>
       <th style="width:22%;text-align:left">${t('company')}</th>
-      <th class="col-hide-mobile">${t('geo')}</th><th class="col-hide-mobile">${t('currency')}</th><th class="col-hide-mobile">${t('price')}</th><th class="col-hide-mobile">${t('po')}</th>
+      <th class="col-hide-mobile">${t('geo')}</th><th class="col-hide-mobile">${t('currency')}</th><th class="col-hide-mobile">${t('price')}</th>${CAGR_PENDIENTE ? '' : `<th class="col-hide-mobile">${t('po')}</th>`}
       <th style="cursor:pointer;user-select:none" onclick="sortCartera('cagr')">${t('cagr')} <span id="sort-cagr">↕</span></th>
       <th style="cursor:pointer;user-select:none" onclick="sortCartera('peso')">${t('weight')} <span id="sort-peso">↕</span></th>
       <th class="col-hide-mobile" style="cursor:pointer;user-select:none" onclick="sortCartera('ant')">${t('age')} <span id="sort-ant">↕</span></th>
