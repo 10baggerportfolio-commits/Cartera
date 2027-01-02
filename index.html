@@ -798,8 +798,7 @@ function calcPeriods() {
     };
   }
 
-  function acumN(n) {
-    const slice = rend.slice(-n);
+  function acumN(slice) {
     let b10=1, qh=1, qhN=0, spx=1, ndx=1, spxE=1, ndxE=1;
     for (const r of slice) {
       if (r.b10_ini && r.b10_fin) b10 *= r.b10_fin/r.b10_ini;
@@ -839,13 +838,16 @@ function calcPeriods() {
     };
   }
 
-  const totalDiasAcum = rend.reduce((s,r) => s+(r.dias||0), 0);
   const ytd = rentPeriodo(rend[rend.length-1]);
   const a1  = rend.length >= 2 ? rentPeriodo(rend[rend.length-2]) : null;
-  const a2  = totalDiasAcum >= 2*365 ? acumN(2) : null;
-  const a3  = totalDiasAcum >= 3*365 ? acumN(3) : null;
-  const a4  = totalDiasAcum >= 4*365 ? acumN(4) : null;
-  const all = acumN(rend.length);
+  // 2, 3 y 4 años: los últimos años cerrados, sin el año en curso (que tiene su propio botón)
+  const cerrados = rend.slice(0, -1);
+  const anios = n => {
+    const l = cerrados.slice(-n);
+    return l.length === n && l.reduce((s, r) => s + (r.dias||0), 0) >= n*365 ? {...acumN(l), rango: `${l[0].label}-${l[n-1].label}`} : null;
+  };
+  const a2 = anios(2), a3 = anios(3), a4 = anios(4);
+  const all = acumN(rend);
   const cr  = cagrTotal();
 
   return { ytd, '1y':a1, '2y':a2, '3y':a3, '4y':a4, all, cagr:cr };
@@ -880,10 +882,13 @@ function buildRentHTML() {
   ${card('10Bagger', p.b10, null)}
   ${card('S&P 500', p.spx_eur, p.spx)}
   ${card('Nasdaq-100', p.ndx_eur, p.ndx)}
-  ${card('Quality Hold', p.qh, null, p.qhParcial ? 'desde ene 2025' : '')}
+  ${card('Quality Hold', p.qh, null, p.qhParcial ? (curPeriod === 'cagr' ? `<b style="color:var(--amber)">${LANG === 'en' ? 'Since January 2025, not August 2022' : 'Desde enero de 2025, no desde agosto de 2022'}</b>` : 'desde ene 2025') : '')}
 </div>
+${curPeriod === 'cagr' && p.qhParcial ? `<div style="background:var(--abg);color:var(--amber);border-left:3px solid #D4A017;border-radius:var(--rs);padding:11px 14px;margin-bottom:16px;font-size:12px;line-height:1.55">${LANG === 'en'
+  ? '<b>Quality Hold does not start in the same year as the other three.</b> Its annualized return runs from January 2025, while 10Bagger and the two indices run from August 2022. They cover different periods, so the figures are not directly comparable, and Quality Hold is left out of the chart below.'
+  : '<b>Quality Hold no parte del mismo año que los otros tres.</b> Su rentabilidad anualizada se cuenta desde enero de 2025, y la de 10Bagger y los dos índices, desde agosto de 2022. Son periodos distintos, así que las cifras no se pueden comparar directamente, y por eso no aparece en la gráfica de abajo.'}</div>` : ''}
 <div class="cwrap">
-  <div class="ctit">Comparativa — ${labels[curPeriod]||curPeriod}</div>
+  <div class="ctit">Comparativa — ${labels[curPeriod]||curPeriod}${p.rango ? ` (${p.rango})` : ''}</div>
   <div class="chart-rent" style="position:relative;height:200px"><canvas id="c-comp"></canvas></div>
 </div>
 <div class="cwrap">
@@ -907,6 +912,7 @@ function setPeriod(k) {
 }
 
 function buildRentCharts() {
+  killCharts();   // dos cambios muy seguidos no dejan una gráfica a medias
   const periods = calcPeriods();
   if (!periods) return;
   const p = periods[curPeriod] || periods.ytd;
