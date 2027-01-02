@@ -288,7 +288,7 @@ const EN_DICT = [
   ['Posiciones Quality Hold','Quality Hold positions'],['Posiciones','Positions'],['Valor cartera','Portfolio value'],
   ['empresas','companies'],['valores','stocks'],
   ['S&P 500 mismo período','S&P 500 same period'],['QH desde inicio','QH since inception'],
-  ['desde ene 2025 · en euros','since Jan 2025 · in euros'],['en euros · act. cada 48h','in euros · updated every 48h'],
+  ['desde ene 2025 · en euros','since Jan 2025 · in euros'],['en euros · en tiempo real','in euros · live'],
   ['en euros','in euros'],['desde inicio','since inception'],
   ['Publicaciones por valor','Publications by stock'],['← Todos los valores','← All stocks'],
   ['Leer en Substack →','Read on Substack →'],['Leer →','Read →'],['Sin publicaciones para','No publications for'],
@@ -498,11 +498,10 @@ function parsePosiciones(rows) {
 // fx = EUR/USD (cuántos dólares vale 1 euro)
 // Ajuste EUR: rent_eur = (1 + rent_usd) / (1 + var_fx) - 1
 function parseRend(rows) {
-  const años = ['2022','2023','2024','2025','2026'];
   return rows.filter(r => {
     if (!r || !r[0]) return false;
     const p = String(r[0]).trim();
-    return años.some(a => p.startsWith(a));
+    return /^20\d\d/.test(p);
   }).map(r => {
     const v = i => typeof r[i]==='number' ? r[i] : toNum(r[i]);
     // Cols: 0=Periodo,1=Dias,2=b10_ini,3=b10_fin,4=spx_ini,5=spx_fin,6=ndx_ini,7=ndx_fin,8=fx_ini,9=fx_fin,10=qh_ini,11=qh_fin
@@ -589,7 +588,7 @@ async function loadAll() {
 
     // Si Google Sheets aún está cargando cotizaciones, alguna posición llega sin precio o sin valor y la fila TOTAL
     // sale incompleta (la rentabilidad del año llegó a verse en -64 %). Se espera y se reintenta antes de pintar.
-    const incompletas = r10b.filter(r => r && r[0] && !String(r[0]).includes('TOTAL') && toNum(r[3]) > 0
+    const incompletas = [...r10b, ...rQH].filter(r => r && r[0] && !String(r[0]).includes('TOTAL') && toNum(r[3]) > 0
                                          && !(toNum(r[4]) > 0 && toNum(r[6]) > 0));
     if (incompletas.length && (window.__reintentos = (window.__reintentos || 0) + 1) <= 6) {
       setSt('<span class="spin"></span> ' + (LANG === 'en' ? 'Waiting for live prices...' : 'Esperando cotizaciones...'));
@@ -1934,11 +1933,13 @@ function buildQHHTML() {
   const _lastR = _qhRows[_qhRows.length-1] || {};
   const _spxYTDEur = (_lastR.spx_ini && _lastR.spx_fin && _lastR.fx_ini && _lastR.fx_fin)
     ? ((_lastR.spx_fin/_lastR.spx_ini) / (_lastR.fx_fin/_lastR.fx_ini) - 1)*100 : null;
-  const _spxTotalEur = ((7600/1.1757) / (5868/1.035) - 1)*100;
+  // Mismos años que Quality Hold, encadenados y en euros, desde REND_SIMPLE
+  const _spxFilas = _qhRows.filter(r => r.spx_eur);
+  const _spxTotalEur = _spxFilas.length ? (_spxFilas.reduce((a, r) => a * r.spx_eur, 1) - 1)*100 : null;
 
   return `
 <div class="mgrid" style="margin-bottom:16px">
-  <div class="metric"><div class="mlbl">Quality Hold YTD</div><div class="mval ${cls(qhYTD)}">${fmtP(qhYTD)}</div><div class="msub">en euros · act. cada 48h</div></div>
+  <div class="metric"><div class="mlbl">Quality Hold YTD</div><div class="mval ${cls(qhYTD)}">${fmtP(qhYTD)}</div><div class="msub">en euros · en tiempo real</div></div>
   <div class="metric"><div class="mlbl">S&P 500 YTD</div><div class="mval ${cls(_spxYTDEur)}">${fmtP(_spxYTDEur)}</div><div class="msub">en euros</div></div>
   <div class="metric"><div class="mlbl">QH desde inicio</div><div class="mval ${cls(qhTotal)}">${fmtP(qhTotal)}</div><div class="msub">desde ene 2025 · en euros</div></div>
   <div class="metric"><div class="mlbl">S&P 500 mismo período</div><div class="mval ${cls(_spxTotalEur)}">${fmtP(_spxTotalEur)}</div><div class="msub">desde ene 2025 · en euros</div></div>
