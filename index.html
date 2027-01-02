@@ -71,8 +71,19 @@ tbody tr:hover td{background:var(--bg3)}
 .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
 @media(max-width:600px){.cgrid{grid-template-columns:1fr}}
 .gdoble{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
-@media(max-width:600px){.gdoble{grid-template-columns:1fr}}
+@media(max-width:1050px){.gdoble{grid-template-columns:1fr}}
 .cwrap{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:16px}
+/* Color propio de cada cartera: 10Bagger en azules, Quality Hold en oro (lo marca showTab en body) */
+body[data-pag="10b"]{--ac:#185fa5;--bg:#eef4fb;--bg3:#e4eefa;--border:rgba(24,95,165,0.14);--border2:rgba(24,95,165,0.28)}
+body[data-pag="qh"]{--ac:#8a6200;--bg:#fbf7ea;--bg3:#f7edcf;--border:rgba(154,112,0,0.18);--border2:rgba(154,112,0,0.34);--blue:#8a6200;--bbg:#f9efcf}
+@media(prefers-color-scheme:dark){
+  body[data-pag="10b"]{--ac:#85b7eb;--bg:#0f1a28;--bg2:#15233a;--bg3:#1c2f4b;--border:rgba(133,183,235,0.14);--border2:rgba(133,183,235,0.28)}
+  body[data-pag="qh"]{--ac:#e6bd4f;--bg:#1c1810;--bg2:#262015;--bg3:#352c19;--border:rgba(230,189,79,0.15);--border2:rgba(230,189,79,0.3);--blue:#e6bd4f;--bbg:#3a2f12}
+}
+body[data-pag] .tab.active{color:var(--ac);border-bottom-color:var(--ac)}
+body[data-pag] #mc .metric{border-left:3px solid var(--ac)}
+body[data-pag] #mc .ctit,body[data-pag] #mc .ct{color:var(--ac)}
+body[data-pag] #mc .ch{border-top:3px solid var(--ac)}
 .ctit{font-size:10px;font-weight:700;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text2)}
 .op-ap{background:var(--gbg);color:var(--green);font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600;white-space:nowrap}
 .op-ci{background:var(--rbg);color:var(--red);font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600;white-space:nowrap}
@@ -165,13 +176,13 @@ tbody tr:hover td{background:var(--bg3)}
   <div class="tabs">
     <div class="tab active" onclick="showTab('rent')">Rentabilidad</div>
     <div class="tab" onclick="showTab('10b')">10Bagger</div>
+    <div class="tab" onclick="showTab('qh')">Quality Hold</div>
     <div class="tab" style="display:none" onclick="showTab('est')">Estudiados</div>
     <div class="tab" onclick="showTab('aw')">Agente watchlist</div>
     <div class="tab tab-pronto" onclick="showTab('ht')">Historial de tesis</div>
     <div class="tab" onclick="showTab('inv')">Investigación</div>
     <!-- Oculta hasta la próxima temporada de resultados (22-dic-2026). Para recuperarla, quitar style="display:none". -->
     <div class="tab" style="display:none" onclick="showTab('dev')">Próximos resultados</div>
-    <div class="tab" onclick="showTab('qh')">Quality Hold</div>
     <div class="tab" onclick="showTab('buscar')">Buscar por valor</div>
   </div>
   <div class="main" id="mc"><div style="padding:3rem;text-align:center;color:var(--text2)"><span class="spin"></span> Conectando...</div></div>
@@ -206,6 +217,11 @@ async function descifrar(url) {
   return crypto.subtle.decrypt({name: 'AES-GCM', iv: d.slice(0, 12)}, KEY, d.slice(12));
 }
 const COLS = ["#2F6FB3","#E07B1F","#2E9D6B","#C8445A","#6A4BB5","#B8901C","#1F8A99","#D0518F","#4F7A28","#B5532A","#3A4E8C","#6E6E6A","#A33B7A","#2B7F5C","#9E4F9E","#5C8FD6","#8E3B2E","#4C9C9C","#7D5BA6","#9C7B48"];
+// Anillos de cada cartera: oscuro y claro alternados, para que dos segmentos vecinos no se confundan.
+const PAL = {
+  '10b': ['#0F3D73','#5B9BDD','#185FA5','#9CC6EE','#22528C','#78AEE4','#2F7AC4','#C3DDF5','#123A66','#4A8CD0','#1F6BB5','#ABCFF0','#2B5F9A','#6BA5E0','#0C2F59','#8ABAE9','#3A82C8','#D3E6F8','#184A82','#5794D6'],
+  'qh':  ['#8A6200','#E3B93C','#A87B0A','#F0D27A','#6E4E00','#D4A017','#96700F','#EBC75A','#B98A10','#F5DF9E','#7C5A08','#DDAE2B','#A1780F','#F2D98C','#5F4400','#C89614'],
+};
 
 // ── INTERNACIONALIZACIÓN ─────────────────────────────────────
 let LANG = 'es';
@@ -720,6 +736,7 @@ async function loadAll() {
 // ── TABS ─────────────────────────────────────────────────────
 function showTab(tab) {
   CUR = tab;
+  if (PAL[tab]) document.body.dataset.pag = tab; else delete document.body.dataset.pag;
   document.querySelectorAll('.tab').forEach(el => {
     const m = el.getAttribute('onclick') && el.getAttribute('onclick').match(/showTab\('([^']+)'\)/);
     el.classList.toggle('active', m && m[1] === tab);
@@ -873,7 +890,7 @@ function buildRentHTML() {
   <div class="ctit">Rentabilidad anual por año</div>
   <div style="display:flex;gap:12px;margin-bottom:10px;font-size:11px;color:var(--text2)">
     <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#378ADD;display:inline-block"></span>10Bagger</span>
-    <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#2E9D6B;display:inline-block"></span>Quality Hold</span>
+    <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#D4A017;display:inline-block"></span>Quality Hold</span>
     <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#B4B2A9;display:inline-block"></span>S&P 500</span>
     <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#D3D1C7;display:inline-block"></span>Nasdaq-100</span>
   </div>
@@ -898,7 +915,7 @@ function buildRentCharts() {
   // Comparativa
   const elC = document.getElementById('c-comp');
   if (elC) {
-    const barras = [['10Bagger', p.b10, '#378ADD'], ...(p.qhParcial || p.qh === null ? [] : [['Quality Hold', p.qh, '#2E9D6B']]),
+    const barras = [['10Bagger', p.b10, '#378ADD'], ...(p.qhParcial || p.qh === null ? [] : [['Quality Hold', p.qh, '#D4A017']]),
       ['S&P 500', p.spx_eur, '#888780'], ['Nasdaq-100', p.ndx_eur, '#B4B2A9']];
     CH.comp = new Chart(elC, {
       type:'bar',
@@ -935,7 +952,7 @@ function buildRentCharts() {
         labels:años,
         datasets:[
           {label:'10Bagger',   data:d10b, backgroundColor:'#378ADD', borderRadius:3, borderWidth:0},
-          {label:'Quality Hold', data:dQH, backgroundColor:'#2E9D6B', borderRadius:3, borderWidth:0},
+          {label:'Quality Hold', data:dQH, backgroundColor:'#D4A017', borderRadius:3, borderWidth:0},
           {label:'S&P 500',    data:dSPX, backgroundColor:'#B4B2A9', borderRadius:3, borderWidth:0},
           {label:'Nasdaq-100', data:dNDX, backgroundColor:'#D3D1C7', borderRadius:3, borderWidth:0},
         ]
@@ -1726,6 +1743,7 @@ function buildCarteraHTML(pos, nombre, id) {
 }
 
 // ── ETIQUETAS DEL ANILLO (dentro si caben, fuera con línea guía si no) ──
+const colorFondo = () => getComputedStyle(document.body).getPropertyValue('--bg2').trim() || '#fff';
 function donutLabels(items, ocultar) {
   return {
     id: 'donutLabels',
@@ -1734,7 +1752,7 @@ function donutLabels(items, ocultar) {
       const meta = chart.getDatasetMeta(0);
       if (!meta.data.length) return;
       const cx = meta.data[0].x, cy = meta.data[0].y;
-      const css = getComputedStyle(document.documentElement);
+      const css = getComputedStyle(document.body);
       const txtCol = (css.getPropertyValue('--text2') || '#6b6b66').trim() || '#6b6b66';
       const lineCol = (css.getPropertyValue('--border2') || 'rgba(0,0,0,0.2)').trim() || 'rgba(0,0,0,0.2)';
       const FONT_B = 'bold 11px -apple-system,BlinkMacSystemFont,sans-serif';
@@ -1755,7 +1773,7 @@ function donutLabels(items, ocultar) {
           const x = cx + Math.cos(a) * rMid, y = cy + Math.sin(a) * rMid;
           const bg = String(arc.options.backgroundColor || '#000').replace('#','');
           const lum = bg.length === 6 ? (0.299*parseInt(bg.slice(0,2),16) + 0.587*parseInt(bg.slice(2,4),16) + 0.114*parseInt(bg.slice(4,6),16)) / 255 : 0;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = lum > 0.55 ? '#1a1a18' : '#fff';
           ctx.font = FONT_B; if (ocultar) ctx.filter = 'blur(4px)'; ctx.fillText(name, x, y - 6); ctx.filter = 'none';
           ctx.font = FONT_S; ctx.fillText(pct, x, y + 7);
         } else {
@@ -1838,7 +1856,7 @@ function buildCarteraCharts(id, pos) {
       type:'doughnut',
       data:{
         labels: activosSorted.map(p=>p.ticker.split(':').pop()),
-        datasets:[{data:activosSorted.map(p=>p.peso), backgroundColor:COLS, borderWidth:2, borderColor:'rgba(255,255,255,0.15)'}]
+        datasets:[{data:activosSorted.map(p=>p.peso), backgroundColor:PAL[id] || COLS, borderWidth:2, borderColor:colorFondo()}]
       },
       options:{
         responsive:true, maintainAspectRatio:false, cutout:'55%', layout:{padding:{left:78,right:78,top:16,bottom:16}}, rotation: donutRotation(activosSorted),
@@ -1865,7 +1883,7 @@ function buildCarteraCharts(id, pos) {
     const geoCols = ['#378ADD','#1D9E75','#EF9F27','#D4537E','#533AB7','#D85A30'];
     CH['g-'+id] = new Chart(elG, {
       type:'doughnut',
-      data:{ labels:geoL, datasets:[{ data:geoV, backgroundColor:geoCols, borderWidth:2, borderColor:'rgba(255,255,255,0.15)' }] },
+      data:{ labels:geoL, datasets:[{ data:geoV, backgroundColor:PAL[id] || geoCols, borderWidth:2, borderColor:colorFondo() }] },
       options:{
         responsive:true, maintainAspectRatio:false, cutout:'52%',
         plugins:{
