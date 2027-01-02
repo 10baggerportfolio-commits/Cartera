@@ -362,6 +362,8 @@ let curPeriod = 'ytd';
 // ── NÚMEROS ───────────────────────────────────────────────────
 // Convierte cualquier formato numérico a float
 // "70000" → 70000, "70.000" → 70000, "1.670,00" → 1670, "9,2%" → 9.2
+const CAGR_PENDIENTE = true;
+function CAGR_PEND_HTML() { return '<span style="font-size:11px;font-weight:500;color:var(--text2);display:inline-block;max-width:96px;line-height:1.25;white-space:normal">' + (LANG === 'en' ? 'Pending new year' : 'Pendiente de nuevo año') + '</span>'; }
 function toNum(v) {
   if (v === null || v === undefined) return null;
   const s = String(v).trim().replace(/[€$£%\s]/g, '').replace(/[^\d,.\-]/g, '');
@@ -599,6 +601,8 @@ async function loadAll() {
 
     D.pos10b = parsePosiciones(r10b);
     D.posQH  = parsePosiciones(rQH); // QH sin slice, API omite cabeceras
+    // CAGR 3a retirado hasta fijar los P.O. del nuevo año (8-dic-2026). Para recuperarlo, poner CAGR_PENDIENTE = false.
+    if (CAGR_PENDIENTE) [D.pos10b, D.posQH].forEach(l => (l||[]).forEach(p => { if (p.ticker === 'LIQUIDEZ') return; p.cagr3y = null; p.cagrPend = true; }));
     D.est    = parsePosiciones(rEst);
     D.rend   = parseRend(rRend);
     D.ops    = parseOps(rOps);
@@ -748,8 +752,7 @@ function showTab(tab) {
 }
 
 // ── CÁLCULO DE PERÍODOS ───────────────────────────────────────
-function calcPeriods() {
-  const rend = D.rend;
+function calcPeriods(rend = D.rend) {
   if (!rend || !rend.length) return null;
 
   // Factor de ajuste EUR por período: divide rentabilidad USD por variación fx (EUR/USD)
@@ -1090,7 +1093,7 @@ function buildEstudiadosHTML(pos) {
     const rc = rv<=3?'rlo':rv<=6?'rmd':'rhi';
     const tL = p.urlTesis ? `<a href="${p.urlTesis}" target="_blank" class="ilink ilink-tesis">✍ Tesis</a>` : '';
     const mL = p.urlModelo ? `<a href="${p.urlModelo}" target="_blank" class="ilink ilink-modelo">📊 Modelo</a>` : '';
-    const cagrFmt = p.cagr3y !== null ? (p.cagr3y >= 0 ? '+' : '') + p.cagr3y.toFixed(1) + '%' : '—';
+    const cagrFmt = p.cagr3y !== null ? (p.cagr3y >= 0 ? '+' : '') + p.cagr3y.toFixed(1) + '%' : (p.cagrPend ? CAGR_PEND_HTML() : '—');
     const cagrCls = p.cagr3y !== null ? (p.cagr3y >= 0 ? 'pos' : 'neg') : '';
     const tooltip = p.resumen ? `title="${p.resumen.replace(/"/g, '&quot;')}"` : '';
     return `<tr>
@@ -1492,7 +1495,7 @@ function sortCartera(field) {
               : p.tieneTesis ? '<span class="ilink" style="opacity:.35">✍ Tesis</span>' : '';
     const mL = p.urlModelo ? '<a href="'+p.urlModelo+'" target="_blank" class="ilink ilink-modelo">📊 Modelo</a>'
               : p.tieneModelo ? '<span class="ilink" style="opacity:.35">📊 Modelo</span>' : '';
-    const cagrFmt = p.cagr3y !== null && p.cagr3y !== undefined ? (p.cagr3y>=0?'+':'')+p.cagr3y.toFixed(1)+'%' : '—';
+    const cagrFmt = p.cagr3y !== null && p.cagr3y !== undefined ? (p.cagr3y>=0?'+':'')+p.cagr3y.toFixed(1)+'%' : (p.cagrPend ? CAGR_PEND_HTML() : '—');
     const cagrCls = p.cagr3y !== null && p.cagr3y !== undefined ? (p.cagr3y>=0?'pos':'neg') : '';
     const antFmt = p.antiguedad !== null && p.antiguedad !== undefined ? p.antiguedad.toFixed(1)+'a' : '—';
     const tooltip = p.resumen ? 'title="'+p.resumen.replace(/"/g,'&quot;')+'"' : '';
@@ -1554,7 +1557,7 @@ function buildCarteraHTML(pos, nombre, id) {
               : p.tieneTesis ? `<span class="ilink" style="opacity:.3;cursor:default">✍ Tesis</span>` : '';
     const mL = p.urlModelo ? `<a href="${p.urlModelo}" target="_blank" class="ilink ilink-modelo">📊 Modelo</a>`
               : p.tieneModelo ? `<span class="ilink" style="opacity:.3;cursor:default">📊 Modelo</span>` : '';
-    const cagrFmt = p.cagr3y !== null ? (p.cagr3y >= 0 ? '+' : '') + p.cagr3y.toFixed(1) + '%' : '—';
+    const cagrFmt = p.cagr3y !== null ? (p.cagr3y >= 0 ? '+' : '') + p.cagr3y.toFixed(1) + '%' : (p.cagrPend ? CAGR_PEND_HTML() : '—');
     const cagrCls = p.cagr3y !== null ? (p.cagr3y >= 0 ? 'pos' : 'neg') : '';
     const tooltip = p.resumen ? `title="${p.resumen.replace(/"/g, '&quot;')}"` : '';
     const antFmt = p.antiguedad !== null && p.antiguedad !== undefined
@@ -1900,7 +1903,7 @@ function buildQHHTML() {
 
   const posRows = [...pos].sort((a,b) => (b.peso||0)-(a.peso||0)).map(p => {
     const gf = 'https://www.google.com/finance/quote/' + encodeURIComponent(p.ticker.replace(':','.'));
-    const cagrFmt = p.cagr3y !== null && p.cagr3y !== undefined ? (p.cagr3y>=0?'+':'')+p.cagr3y.toFixed(1)+'%' : '—';
+    const cagrFmt = p.cagr3y !== null && p.cagr3y !== undefined ? (p.cagr3y>=0?'+':'')+p.cagr3y.toFixed(1)+'%' : (p.cagrPend ? CAGR_PEND_HTML() : '—');
     const cagrCls = p.cagr3y !== null && p.cagr3y !== undefined ? (p.cagr3y>=0?'pos':'neg') : '';
     const rv = parseInt(p.riesgo)||0;
     const rc = rv<=3?'rlo':rv<=6?'rmd':'rhi';
@@ -1945,6 +1948,8 @@ function buildQHHTML() {
   <div class="metric"><div class="mlbl">S&P 500 mismo período</div><div class="mval ${cls(_spxTotalEur)}">${fmtP(_spxTotalEur)}</div><div class="msub">desde ene 2025 · en euros</div></div>
 </div>
 
+<div id="qh-rent">${buildQHRentHTML()}</div>
+
 <div class="cgrid" style="margin-bottom:16px">
   <div class="cwrap" style="margin-bottom:0">
     <div class="ctit">Composición Quality Hold</div>
@@ -1980,7 +1985,75 @@ function buildQHHTML() {
 </div>`;
 }
 
+// Gráficas de rentabilidad de Quality Hold: las mismas que las de 10Bagger, con los índices en euros
+// y solo desde que existe la cartera (ene 2025).
+let qhPeriod = 'ytd';
+const QH_LABELS = {ytd:'Año en curso','1y':'Año anterior',all:'Desde inicio',cagr:'CAGR anualizada'};
+function qhRend() { return (D.rend || []).filter(r => r.qh_ini && r.qh_fin); }
+
+function buildQHRentHTML() {
+  const periods = calcPeriods(qhRend());
+  if (!periods) return '';
+  const btns = Object.entries(QH_LABELS).filter(([k]) => periods[k]).map(([k,v]) =>
+    `<button class="pbtn${k===qhPeriod?' active':''}" onclick="setPeriodQH('${k}')">${v}</button>`).join('');
+  const ley = (c, n) => `<span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:${c};display:inline-block"></span>${n}</span>`;
+  return `
+<div class="pbtns">${btns}</div>
+<div class="cwrap">
+  <div class="ctit">Comparativa — ${QH_LABELS[qhPeriod]}</div>
+  <div class="msub" style="margin-bottom:8px">en euros</div>
+  <div class="chart-rent" style="position:relative;height:200px"><canvas id="c-qh-comp"></canvas></div>
+</div>
+<div class="cwrap">
+  <div class="ctit">Rentabilidad anual por año</div>
+  <div class="msub" style="margin-bottom:8px">en euros</div>
+  <div style="display:flex;gap:12px;margin-bottom:10px;font-size:11px;color:var(--text2)">${ley('#378ADD','Quality Hold')}${ley('#B4B2A9','S&P 500')}${ley('#D3D1C7','Nasdaq-100')}</div>
+  <div class="chart-rent" style="position:relative;height:220px"><canvas id="c-qh-anual"></canvas></div>
+</div>`;
+}
+
+function setPeriodQH(k) {
+  qhPeriod = k;
+  ['qhComp','qhAnual'].forEach(c => { if (CH[c]) { CH[c].destroy(); delete CH[c]; } });
+  const el = document.getElementById('qh-rent');
+  el.innerHTML = buildQHRentHTML();
+  if (LANG === 'en') translateNode(el);
+  buildQHRentCharts();
+}
+
+function buildQHRentCharts() {
+  const rend = qhRend(), periods = calcPeriods(rend);
+  const p = periods && periods[qhPeriod];
+  const elC = document.getElementById('c-qh-comp'), elA = document.getElementById('c-qh-anual');
+  if (!p || !elC || !elA) return;
+  const escalas = {
+    x:{ticks:{font:{size:11}}, grid:{display:false}},
+    y:{ticks:{font:{size:10}, color:'#888', callback:v=>v+'%'}, grid:{color:'rgba(128,128,128,0.08)'}}
+  };
+  CH.qhComp = new Chart(elC, {
+    type:'bar',
+    data:{
+      labels:[['Quality Hold', fmtP(p.qh)], ['S&P 500', fmtP(p.spx_eur)], ['Nasdaq-100', fmtP(p.ndx_eur)]],
+      datasets:[{data:[p.qh, p.spx_eur, p.ndx_eur], backgroundColor:['#378ADD','#888780','#B4B2A9'], borderRadius:4, borderWidth:0}]
+    },
+    options:{responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{title:()=>'', label:c=>` ${fmtP(c.raw)}`}}}, scales:escalas}
+  });
+  const anual = f => rend.map(r => { const v = f(r); return v ? +((v-1)*100).toFixed(2) : null; });
+  const barras = (label, data, color) => ({label, data, backgroundColor:color, borderRadius:3, borderWidth:0});
+  CH.qhAnual = new Chart(elA, {
+    type:'bar',
+    data:{labels:rend.map(r => r.label), datasets:[
+      barras('Quality Hold', anual(r => r.qh_fin/r.qh_ini), '#378ADD'),
+      barras('S&P 500', anual(r => r.spx_eur), '#B4B2A9'),
+      barras('Nasdaq-100', anual(r => r.ndx_eur), '#D3D1C7')]},
+    options:{responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmtP(c.raw)}`}}}, scales:escalas}
+  });
+}
+
 function buildQHCharts() {
+  buildQHRentCharts();
   const pos = (D.posQH || []).filter(p => p.ticker && p.ticker !== 'LIQUIDEZ' && p.peso > 0);
   const liq = (D.posQH || []).find(p => p.ticker === 'LIQUIDEZ');
 
