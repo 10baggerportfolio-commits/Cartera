@@ -838,12 +838,12 @@ function buildRentHTML() {
     `<button class="pbtn${k===curPeriod?' active':''}" onclick="setPeriod('${k}')">${v}</button>`
   ).join('');
 
-  function card(label, val, valEur) {
+  function card(label, val, valUsd) {
     const cls = val===null ? '' : val>=0 ? 'pos' : 'neg';
-    const eurLine = valEur !== undefined && valEur !== null
-      ? `<div class="msub" style="color:${valEur>=0?'var(--green)':'var(--red)'}">EUR: ${fmtP(valEur)}</div>`
+    const usdLine = valUsd !== undefined && valUsd !== null
+      ? `<div class="msub" >${LANG === 'en' ? 'In dollars' : 'En dólares'}: ${fmtP(valUsd)}</div>`
       : '';
-    return `<div class="metric"><div class="mlbl">${label}</div><div class="mval ${cls}">${fmtP(val)}</div>${eurLine}</div>`;
+    return `<div class="metric"><div class="mlbl">${label}</div><div class="mval ${cls}">${fmtP(val)}</div>${usdLine}</div>`;
   }
 
   // Años para el gráfico de barras
@@ -853,8 +853,8 @@ function buildRentHTML() {
 <div class="pbtns">${btns}</div>
 <div class="mgrid">
   ${card('10Bagger', p.b10, null, 'desde ago 2022 · en euros')}
-  ${card('S&P 500', p.spx, p.spx_eur)}
-  ${card('Nasdaq-100', p.ndx, p.ndx_eur)}
+  ${card('S&P 500', p.spx_eur, p.spx)}
+  ${card('Nasdaq-100', p.ndx_eur, p.ndx)}
 </div>
 <div class="cwrap">
   <div class="ctit">Comparativa — ${labels[curPeriod]||curPeriod}</div>
@@ -868,7 +868,8 @@ function buildRentHTML() {
     <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#D3D1C7;display:inline-block"></span>Nasdaq-100</span>
   </div>
   <div class="chart-rent" style="position:relative;height:220px"><canvas id="c-anual"></canvas></div>
-</div>`;
+</div>
+<div class="hint" style="padding:0 4px 16px">${LANG === 'en' ? 'All returns are in euros. Until January 2027, the charts showed the indices in dollars; every year has been recalculated with the same criterion.' : 'Todas las rentabilidades están en euros. Hasta enero de 2027, las gráficas mostraban los índices en dólares; hemos recalculado todos los años con el mismo criterio.'}</div>`;
 }
 
 function setPeriod(k) {
@@ -892,7 +893,7 @@ function buildRentCharts() {
       data:{
         labels:['10Bagger','S&P 500','Nasdaq-100'],
         datasets:[{
-          data:[p.b10, p.spx, p.ndx],
+          data:[p.b10, p.spx_eur, p.ndx_eur],
           backgroundColor:['#378ADD','#888780','#B4B2A9'],
           borderRadius:4, borderWidth:0
         }]
@@ -913,8 +914,8 @@ function buildRentCharts() {
   if (elA) {
     const años = D.rend.map(r => r.label);
     const d10b = D.rend.map(r => r.b10_ini&&r.b10_fin ? +((r.b10_fin/r.b10_ini-1)*100).toFixed(2) : null);
-    const dSPX = D.rend.map(r => r.spx_ini&&r.spx_fin ? +((r.spx_fin/r.spx_ini-1)*100).toFixed(2) : null);
-    const dNDX = D.rend.map(r => r.ndx_ini&&r.ndx_fin ? +((r.ndx_fin/r.ndx_ini-1)*100).toFixed(2) : null);
+    const dSPX = D.rend.map(r => r.spx_eur ? +((r.spx_eur-1)*100).toFixed(2) : null); // en euros
+    const dNDX = D.rend.map(r => r.ndx_eur ? +((r.ndx_eur-1)*100).toFixed(2) : null);
     CH.anual = new Chart(elA, {
       type:'bar',
       data:{
